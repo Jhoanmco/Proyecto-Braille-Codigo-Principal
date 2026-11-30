@@ -11,7 +11,6 @@ export const TopBar: React.FC = () => {
     setRol,
     puedeDocente,
     soloLectura,
-    cargando,
     perfil,
     setModalPerfilAbierto,
     setModalAjustesAbierto,
@@ -211,17 +210,14 @@ export const TopBar: React.FC = () => {
                 aria-hidden="true"
                 className="w-2 h-2 rounded-full"
                 style={{
-                  backgroundColor:
-                    modo === 'nube' ? 'var(--ok)' : 'var(--lock)',
+                    backgroundColor: 'var(--ok)',
                 }}
               />
               {modo === 'nube'
                 ? soloLectura
                   ? 'Solo lectura'
                   : 'En línea'
-                : cargando
-                  ? 'Conectando…'
-                  : 'Local'}
+                : 'En este dispositivo'}
             </span>
           )}
 

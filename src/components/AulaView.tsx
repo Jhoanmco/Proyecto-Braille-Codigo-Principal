@@ -167,9 +167,15 @@ function ModuloHeaderArt({ mod }: { mod: ModuloDef }) {
 export const AulaView: React.FC = () => {
   const {
     rol,
+    modo,
     soloLectura,
     perfil,
     setPerfil,
+    alumnos,
+    activoId,
+    crearAlumno,
+    seleccionarAlumno,
+    eliminarAlumno,
     done,
     contenido,
     navegar,
@@ -180,6 +186,7 @@ export const AulaView: React.FC = () => {
   const [acompanante, setAcompanante] = useState('');
   const [relacion, setRelacion] = useState('Mamá');
   const [crearModulo, setCrearModulo] = useState<'m1' | 'm2' | 'm3' | null>(null);
+  const [mostrarNuevoPerfil, setMostrarNuevoPerfil] = useState(false);
 
   const esDocente = rol === 'docente';
   const sig = pendiente(done, contenido);
@@ -217,9 +224,116 @@ export const AulaView: React.FC = () => {
           className="border border-[var(--warn)] bg-[var(--warn-soft)] rounded-[4px] p-4 text-[0.95rem] text-[var(--ink)]"
         >
           <strong>El avance se está guardando solo en este dispositivo.</strong>{' '}
-          Para que el docente vea el progreso, pídale que le comparta la app con
-          permiso de <strong>Colaborador</strong> (Contributor).
+          Los perfiles no se sincronizan con otros computadores.
         </div>
+      )}
+
+      {modo === 'local' && alumnos.length > 0 && (
+        <section className="bg-[var(--surface)] border border-[var(--line)] rounded-[4px] p-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <label className="flex flex-col gap-1.5 font-semibold text-[0.9rem] max-w-[360px] w-full">
+            <span>Perfil activo</span>
+            <select
+              value={activoId || ''}
+              onChange={(e) => seleccionarAlumno(e.target.value)}
+              className="min-h-[44px] px-3 bg-[var(--surface)] border border-[var(--line)] rounded-[4px]"
+            >
+              {alumnos.map((alumno) => (
+                <option key={alumno.id} value={alumno.id}>
+                  {alumno.perfil.nino} · {alumno.perfil.acompanante}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setMostrarNuevoPerfil((visible) => !visible)}
+              className="min-h-[44px] px-4 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] font-semibold hover:border-[var(--ink)] cursor-pointer"
+            >
+              {mostrarNuevoPerfil ? 'Cancelar' : 'Agregar niño'}
+            </button>
+            {activoId && (
+              <button
+                type="button"
+                onClick={() => {
+                  const activo = alumnos.find((alumno) => alumno.id === activoId);
+                  if (!activo) return;
+                  if (
+                    window.confirm(
+                      `¿Quitar el perfil de ${activo.perfil.nino} y borrar su avance de este dispositivo?`
+                    )
+                  ) {
+                    eliminarAlumno(activoId);
+                    setMostrarNuevoPerfil(false);
+                  }
+                }}
+                className="min-h-[44px] px-4 rounded-[4px] border border-[var(--warn)] text-[var(--warn)] font-semibold cursor-pointer"
+              >
+                Quitar perfil
+              </button>
+            )}
+          </div>
+          {mostrarNuevoPerfil && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const nClean = nino.trim();
+                const aClean = acompanante.trim();
+                if (!nClean || !aClean) return;
+                crearAlumno({
+                  nino: nClean,
+                  acompanante: aClean,
+                  relacion,
+                });
+                setNino('');
+                setAcompanante('');
+                setRelacion('Mamá');
+                setMostrarNuevoPerfil(false);
+              }}
+              className="w-full grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
+            >
+              <label className="flex flex-col gap-1.5 font-semibold text-[0.9rem]">
+                <span>Nombre del niño o niña</span>
+                <input
+                  required
+                  value={nino}
+                  onChange={(e) => setNino(e.target.value)}
+                  className="min-h-[44px] px-3 bg-[var(--surface)] border border-[var(--line)] rounded-[4px]"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5 font-semibold text-[0.9rem]">
+                <span>Nombre del acompañante</span>
+                <input
+                  required
+                  value={acompanante}
+                  onChange={(e) => setAcompanante(e.target.value)}
+                  className="min-h-[44px] px-3 bg-[var(--surface)] border border-[var(--line)] rounded-[4px]"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5 font-semibold text-[0.9rem]">
+                <span>Relación</span>
+                <select
+                  value={relacion}
+                  onChange={(e) => setRelacion(e.target.value)}
+                  className="min-h-[44px] px-3 bg-[var(--surface)] border border-[var(--line)] rounded-[4px]"
+                >
+                  <option>Mamá</option>
+                  <option>Papá</option>
+                  <option>Abuela o abuelo</option>
+                  <option>Tía o tío</option>
+                  <option>Docente de aula</option>
+                  <option>Otro acompañante</option>
+                </select>
+              </label>
+              <button
+                type="submit"
+                className="min-h-[44px] px-5 bg-[var(--accent)] text-[var(--accent-ink)] rounded-[4px] font-bold cursor-pointer"
+              >
+                Crear perfil
+              </button>
+            </form>
+          )}
+        </section>
       )}
 
       {/* Cabecera de bienvenida o resumen de sesión */}
