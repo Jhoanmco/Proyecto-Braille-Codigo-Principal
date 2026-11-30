@@ -15,6 +15,7 @@ import {
   ConfirmarModal,
   UnidadEditarModal,
 } from './Modals';
+import { ClassroomManagement } from './ClassroomManagement';
 
 export const DocenteView: React.FC = () => {
   const {
@@ -112,8 +113,8 @@ export const DocenteView: React.FC = () => {
           role="status"
           className="border border-[var(--warn)] bg-[var(--warn-soft)] rounded-[4px] p-4 text-[0.94rem]"
         >
-          <strong>Modo solo lectura en nube.</strong> Los cambios de progreso se
-          guardan en este dispositivo.
+          <strong>No se pudo sincronizar el progreso.</strong> Revisa la
+          conexión y los permisos de la cuenta.
         </div>
       )}
 
@@ -315,11 +316,13 @@ export const DocenteView: React.FC = () => {
                 ? 'Cargando…'
                 : modo === 'local'
                   ? 'Todavía no hay perfiles guardados en este dispositivo. Registre un niño desde el Aula.'
-                  : 'Todavía no hay niños inscritos. Comparta la app con las familias: cuando escriban el nombre del niño, aparecerán aquí.'}
+                  : 'Todavía no hay estudiantes inscritos. Crea un aula y registra al primer estudiante en Gestión del aula en línea.'}
             </p>
           )}
         </div>
       </section>
+
+      {modo === 'nube' && <ClassroomManagement />}
 
       {modo === 'local' && (
         <section className="space-y-4">
@@ -401,7 +404,7 @@ export const DocenteView: React.FC = () => {
           <p className="text-[0.94rem] text-[var(--muted)]">
             {modo === 'local'
               ? 'Cree, edite, oculte o elimine unidades. Los cambios se guardan en este dispositivo.'
-              : 'Cree, edite, oculte o elimine unidades. Los cambios les llegan a todas las familias.'}
+              : 'Los cambios al currículo todavía se guardan solo en este navegador; no se sincronizan con las familias.'}
           </p>
         </div>
 

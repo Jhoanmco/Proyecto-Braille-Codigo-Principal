@@ -187,9 +187,14 @@ export const EvaluacionView: React.FC<EvaluacionViewProps> = ({ alumnoId }) => {
                 {alumnoActivo.perfil.nino}
               </h1>
               <p className="text-[0.92rem] text-[var(--muted)]">
-                Acompañante: {alumnoActivo.perfil.acompanante} (
-                {alumnoActivo.perfil.relacion}) · Última actualización{' '}
-                {fecha(alumnoActivo.actualizado)}
+                {alumnoActivo.perfil.acompanante
+                  ? `Acompañante: ${alumnoActivo.perfil.acompanante}${
+                      alumnoActivo.perfil.relacion
+                        ? ` (${alumnoActivo.perfil.relacion})`
+                        : ''
+                    } · `
+                  : ''}
+                Última actualización {fecha(alumnoActivo.actualizado)}
               </p>
             </div>
           </div>
@@ -405,6 +410,7 @@ export const EvaluacionView: React.FC<EvaluacionViewProps> = ({ alumnoId }) => {
           </div>
 
           {/* Notas interdisciplinares */}
+          {(modo === 'local' || rol === 'docente') && (
           <div className="bg-[var(--surface)] border border-[var(--line)] rounded-[4px] p-6 space-y-3">
             <h2 className="font-editorial text-[1.35rem] text-[var(--ink)]">
               Notas interdisciplinares
@@ -439,6 +445,7 @@ export const EvaluacionView: React.FC<EvaluacionViewProps> = ({ alumnoId }) => {
               </button>
             </div>
           </div>
+          )}
         </aside>
       </div>
     </div>

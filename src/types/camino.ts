@@ -1,4 +1,4 @@
-export type RolUsuario = 'acompanante' | 'docente';
+export type RolUsuario = 'acompanante' | 'docente' | 'estudiante';
 
 export type ModoPersistencia = 'local' | 'nube';
 

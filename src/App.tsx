@@ -8,6 +8,8 @@ import { DocenteView } from './components/DocenteView';
 import { EvaluacionView } from './components/EvaluacionView';
 import { TallerView } from './components/TallerView';
 import { AjustesModal, PerfilModal } from './components/Modals';
+import { AuthGate } from './components/AuthGate';
+import { AuthProvider, useAuth } from './context/AuthContext';
 
 const AppShell: React.FC = () => {
   const { ruta, rol, navegar, toastMsg, vivoText } = useCamino();
@@ -115,6 +117,36 @@ const AppShell: React.FC = () => {
 };
 
 export default function App() {
+  return (
+    <AuthProvider>
+      <AppEntry />
+    </AuthProvider>
+  );
+}
+
+const AppEntry: React.FC = () => {
+  const {
+    configured,
+    configurationError,
+    loading,
+    session,
+    profile,
+  } = useAuth();
+
+  if (configured && session && profile) {
+    return (
+      <CaminoProvider
+        authUserId={profile.id}
+        authRole={profile.role}
+        authDisplayName={profile.displayName}
+      >
+        <AppShell />
+      </CaminoProvider>
+    );
+  }
+
+  if (configured || configurationError || loading) return <AuthGate />;
+
   return (
     <CaminoProvider>
       <AppShell />

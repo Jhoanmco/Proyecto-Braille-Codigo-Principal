@@ -223,8 +223,9 @@ export const AulaView: React.FC = () => {
           role="status"
           className="border border-[var(--warn)] bg-[var(--warn-soft)] rounded-[4px] p-4 text-[0.95rem] text-[var(--ink)]"
         >
-          <strong>El avance se está guardando solo en este dispositivo.</strong>{' '}
-          Los perfiles no se sincronizan con otros computadores.
+          <strong>No se pudo sincronizar el progreso.</strong>{' '}
+          Revisa la conexión y los permisos del aula; los cambios recientes
+          podrían no haberse guardado.
         </div>
       )}
 
@@ -435,6 +436,13 @@ export const AulaView: React.FC = () => {
               </p>
             </div>
 
+            {modo === 'nube' ? (
+              <p className="text-[var(--muted)]" role="status">
+                Esta cuenta aún no tiene un estudiante vinculado. Pídele al
+                docente que la vincule al aula para consultar y guardar el
+                progreso.
+              </p>
+            ) : (
             <form
               onSubmit={handleSubmitPerfil}
               className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end"
@@ -488,15 +496,17 @@ export const AulaView: React.FC = () => {
                 Empezar
               </button>
             </form>
-
-            {etapasStrip}
+            )}
+            {modo === 'local' && etapasStrip}
           </div>
         ) : (
           <>
             <div className="lg:col-span-7 bg-[var(--surface)] border border-[var(--line)] rounded-[4px] p-6 md:p-8 flex flex-col justify-between gap-4">
               <div className="space-y-2">
                 <span className="block text-[0.78rem] font-bold uppercase tracking-[0.06em] text-[var(--muted)]">
-                  Hola, {perfil.acompanante}
+                  {rol === 'estudiante'
+                    ? '¡Hola!'
+                    : `Hola, ${perfil.acompanante}`}
                 </span>
                 <h1 className="font-editorial text-[2rem] md:text-[2.3rem] text-[var(--ink)]">
                   Este es el camino de {perfil.nino}

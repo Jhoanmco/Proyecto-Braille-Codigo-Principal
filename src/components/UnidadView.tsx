@@ -140,9 +140,9 @@ export const UnidadView: React.FC<UnidadViewProps> = ({ unitId }) => {
           role="status"
           className="mb-6 border border-[var(--warn)] bg-[var(--warn-soft)] rounded-[4px] p-4 text-[0.94rem]"
         >
-          <strong>El avance se está guardando solo en este dispositivo.</strong>{' '}
-          Para que el docente vea el progreso, pídale permiso de{' '}
-          <strong>Colaborador</strong>.
+          <strong>No se pudo sincronizar el progreso.</strong>{' '}
+          Revisa la conexión y los permisos del aula; los cambios recientes
+          podrían no haberse guardado.
         </div>
       )}
 

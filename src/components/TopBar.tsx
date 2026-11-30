@@ -1,6 +1,7 @@
 import React from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { useCamino } from '../context/CaminoContext';
+import { useAuth } from '../context/AuthContext';
 
 export const TopBar: React.FC = () => {
   const {
@@ -15,6 +16,7 @@ export const TopBar: React.FC = () => {
     setModalPerfilAbierto,
     setModalAjustesAbierto,
   } = useCamino();
+  const { signOut } = useAuth();
 
   const esDocente = rol === 'docente';
   const mostrarSelectorRol = puedeDocente || modo === 'local';
@@ -186,7 +188,7 @@ export const TopBar: React.FC = () => {
             </div>
           )}
 
-          {!esLanding && perfil && !esDocente && (
+          {!esLanding && perfil && rol === 'acompanante' && (
             <button
               type="button"
               onClick={() => setModalPerfilAbierto(true)}
@@ -219,6 +221,16 @@ export const TopBar: React.FC = () => {
                   : 'En línea'
                 : 'En este dispositivo'}
             </span>
+          )}
+
+          {modo === 'nube' && (
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="min-h-[44px] px-3 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] text-[0.86rem] font-semibold whitespace-nowrap cursor-pointer"
+            >
+              Cerrar sesión
+            </button>
           )}
 
           <button
