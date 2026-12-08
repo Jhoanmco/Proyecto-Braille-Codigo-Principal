@@ -262,7 +262,7 @@ Deno.serve(async (request: Request) => {
       }
 
       const studentEmail = `student.${crypto.randomUUID()}@students.camino-tactil.invalid`;
-      const temporaryPassword = `${crypto.randomUUID()}${crypto.randomUUID()}!`;
+      const temporaryPassword = `${crypto.randomUUID()}!`;
       const { data: created, error: createError } =
         await admin.auth.admin.createUser({
           email: studentEmail,

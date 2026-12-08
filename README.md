@@ -29,20 +29,24 @@ perfiles ni el progreso local del navegador.
 2. Completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `.env.local`.
    Esta clave publicable puede estar en el navegador; nunca pongas la clave
    `service_role` en una variable `VITE_` ni en el código del cliente.
-3. Con Supabase CLI instalado, enlaza el proyecto y aplica las migraciones:
+3. La CLI de Supabase se instala junto con las dependencias del proyecto.
+   Inicia sesión, enlaza el proyecto y aplica las migraciones:
 
    ```powershell
-   supabase login
-   supabase link --project-ref TU_PROJECT_REF
-   supabase db push
+   npx supabase login
+   npx supabase link --project-ref TU_PROJECT_REF
+   npx supabase db push --remote
    ```
+
+   Usa `--remote` para aplicar las migraciones al proyecto enlazado; sin esa
+   opción, la CLI intenta conectarse a la base local de Docker.
 
 4. Configura los secretos de la función de acceso estudiantil y despliega la
    función:
 
    ```powershell
-   supabase secrets set STUDENT_LOGIN_PEPPER="SECRETO_ALEATORIO_LARGO" APP_ORIGIN="http://localhost:3000"
-   supabase functions deploy student-login --no-verify-jwt
+   npx supabase secrets set STUDENT_LOGIN_PEPPER="SECRETO_ALEATORIO_LARGO" APP_ORIGIN="http://localhost:3000"
+   npx supabase functions deploy student-login --no-verify-jwt
    ```
 
    En producción, cambia `APP_ORIGIN` por el origen HTTPS exacto de la app. La
@@ -125,9 +129,9 @@ select public.create_student_login_credential(
 
 Al crear la credencial PIN del estudiante, usa el mismo código de aula que se
 guardó en `classrooms.code_hash`. Aplica todas las migraciones con
-`supabase db push`. Si los roles y vínculos no están configurados, la app
-informa que no hay estudiantes disponibles; no crea perfiles locales para una
-sesión autenticada.
+`npx supabase db push --remote`. Si los roles y vínculos no están configurados,
+la app informa que no hay estudiantes disponibles; no crea perfiles locales
+para una sesión autenticada.
 
 ## Administración de aulas (tercera etapa)
 
@@ -141,7 +145,7 @@ Despliega la función administrativa, que valida el token y el rol docente antes
 de usar la clave de servicio:
 
 ```powershell
-supabase functions deploy classroom-admin --no-verify-jwt
+npx supabase functions deploy classroom-admin --no-verify-jwt
 ```
 
 La cuenta confirmada de acompañante debe existir primero en Supabase Auth; la

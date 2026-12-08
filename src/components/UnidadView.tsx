@@ -65,9 +65,12 @@ export const UnidadView: React.FC<UnidadViewProps> = ({ unitId }) => {
   const esDocente = rol === 'docente';
   const u = unidad(unitId, contenido);
 
-  // Validación de acceso y desbloqueo secuencial
   useEffect(() => {
     setLogroSeleccionado('');
+  }, [unitId]);
+
+  // Validación de acceso y desbloqueo secuencial
+  useEffect(() => {
     if (!u) {
       navegar('#aula');
       return;
