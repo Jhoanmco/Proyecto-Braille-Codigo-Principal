@@ -1,0 +1,17 @@
+node_modules
+dist
+coverage
+.git
+.github
+.vscode
+.env
+.env.*
+*.log
+docs
+supabase
+README.md
+render.yaml
+compose.yaml
+Dockerfile
+.dockerignore
+eslint.config.js
