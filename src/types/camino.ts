@@ -82,6 +82,7 @@ export interface StudentRecord {
 
 export type RutaApp =
   | { vista: 'landing' }
+  | { vista: 'login' }
   | { vista: 'aula' }
   | { vista: 'unidad'; unitId: string }
   | { vista: 'docente' }

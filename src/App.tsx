@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { CaminoProvider, useCamino } from './context/CaminoContext';
 import { TopBar } from './components/TopBar';
 import { LandingView } from './components/LandingView';
@@ -13,22 +13,43 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 
 const AppShell: React.FC = () => {
   const { ruta, rol, navegar, toastMsg, vivoText } = useCamino();
-  const { session, profile } = useAuth();
+  const { configured, session, profile } = useAuth();
   const autenticado = !!session && !!profile;
+  const accesoPublico = configured && !autenticado;
+
+  useEffect(() => {
+    if (
+      accesoPublico &&
+      ruta.vista !== 'landing' &&
+      ruta.vista !== 'login'
+    ) {
+      navegar('#landing');
+    }
+  }, [accesoPublico, navegar, ruta.vista]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
       <TopBar />
 
       <main className="flex-1">
-        {ruta.vista === 'landing' && !autenticado && <LandingView />}
-        {ruta.vista === 'aula' && <AulaView />}
-        {ruta.vista === 'unidad' && <UnidadView unitId={ruta.unitId} />}
-        {ruta.vista === 'docente' && <DocenteView />}
-        {ruta.vista === 'evaluacion' && (
-          <EvaluacionView alumnoId={ruta.alumnoId} />
+        {accesoPublico ? (
+          ruta.vista === 'login' ? (
+            <AuthGate />
+          ) : (
+            <LandingView />
+          )
+        ) : (
+          <>
+            {ruta.vista === 'landing' && <LandingView />}
+            {ruta.vista === 'aula' && <AulaView />}
+            {ruta.vista === 'unidad' && <UnidadView unitId={ruta.unitId} />}
+            {ruta.vista === 'docente' && <DocenteView />}
+            {ruta.vista === 'evaluacion' && (
+              <EvaluacionView alumnoId={ruta.alumnoId} />
+            )}
+            {ruta.vista === 'taller' && <TallerView />}
+          </>
         )}
-        {ruta.vista === 'taller' && <TallerView />}
       </main>
 
       <footer className="border-t border-[var(--line)] bg-[var(--bg)] mt-14 no-print">
@@ -52,49 +73,64 @@ const AppShell: React.FC = () => {
             >
               Inicio
             </a>
-            <a
-              href="#aula"
-              onClick={(e) => {
-                e.preventDefault();
-                navegar('#aula');
-              }}
-              className="min-h-[44px] inline-flex items-center hover:text-[var(--ink)] no-underline"
-            >
-              Aula
-            </a>
-            <a
-              href="#evaluacion"
-              onClick={(e) => {
-                e.preventDefault();
-                navegar('#evaluacion');
-              }}
-              className="min-h-[44px] inline-flex items-center hover:text-[var(--ink)] no-underline"
-            >
-              Evaluación
-            </a>
-            {rol !== 'estudiante' && rol !== 'acompanante' && (
+            {accesoPublico ? (
               <a
-                href="#taller"
+                href={ruta.vista === 'login' ? '#landing' : '#login'}
                 onClick={(e) => {
                   e.preventDefault();
-                  navegar('#taller');
+                  navegar(ruta.vista === 'login' ? '#landing' : '#login');
                 }}
                 className="min-h-[44px] inline-flex items-center hover:text-[var(--ink)] no-underline"
               >
-                Taller A4
+                {ruta.vista === 'login' ? 'Volver a la portada' : 'Iniciar sesión'}
               </a>
-            )}
-            {rol === 'docente' && (
-              <a
-                href="#docente"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navegar('#docente');
-                }}
-                className="min-h-[44px] inline-flex items-center hover:text-[var(--ink)] no-underline"
-              >
-                Panel docente
-              </a>
+            ) : (
+              <>
+                <a
+                  href="#aula"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navegar('#aula');
+                  }}
+                  className="min-h-[44px] inline-flex items-center hover:text-[var(--ink)] no-underline"
+                >
+                  Aula
+                </a>
+                <a
+                  href="#evaluacion"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navegar('#evaluacion');
+                  }}
+                  className="min-h-[44px] inline-flex items-center hover:text-[var(--ink)] no-underline"
+                >
+                  Evaluación
+                </a>
+                {rol !== 'estudiante' && rol !== 'acompanante' && (
+                  <a
+                    href="#taller"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navegar('#taller');
+                    }}
+                    className="min-h-[44px] inline-flex items-center hover:text-[var(--ink)] no-underline"
+                  >
+                    Taller A4
+                  </a>
+                )}
+                {rol === 'docente' && (
+                  <a
+                    href="#docente"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navegar('#docente');
+                    }}
+                    className="min-h-[44px] inline-flex items-center hover:text-[var(--ink)] no-underline"
+                  >
+                    Panel docente
+                  </a>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -137,6 +173,10 @@ const AppEntry: React.FC = () => {
     profile,
   } = useAuth();
 
+  if (loading || configurationError || (configured && session && !profile)) {
+    return <AuthGate />;
+  }
+
   if (configured && session && profile) {
     return (
       <CaminoProvider
@@ -148,8 +188,6 @@ const AppEntry: React.FC = () => {
       </CaminoProvider>
     );
   }
-
-  if (configured || configurationError || loading) return <AuthGate />;
 
   return (
     <CaminoProvider>

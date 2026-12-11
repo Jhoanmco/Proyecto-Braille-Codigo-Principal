@@ -159,6 +159,7 @@ function rutaInicialAutenticada(role: RolUsuario): RutaApp {
 export function parseHash(hash: string): RutaApp {
   const h = (hash || '').replace(/^#/, '');
   if (!h || h === 'landing') return { vista: 'landing' };
+  if (h === 'login') return { vista: 'login' };
   if (h === 'aula') return { vista: 'aula' };
   if (h === 'docente') return { vista: 'docente' };
   if (h === 'taller') return { vista: 'taller' };
@@ -251,7 +252,8 @@ export const CaminoProvider: React.FC<CaminoProviderProps> = ({
       const parsed = parseHash(window.location.hash);
       if (
         !window.location.hash ||
-        parsed.vista === 'landing'
+        parsed.vista === 'landing' ||
+        parsed.vista === 'login'
       ) {
         const principal = rutaInicialAutenticada(authRole);
         window.history.replaceState(
@@ -793,7 +795,10 @@ export const CaminoProvider: React.FC<CaminoProviderProps> = ({
     const onHashChange = () => {
       callar();
       let parsed = parseHash(window.location.hash);
-      if (authUserId && parsed.vista === 'landing') {
+      if (
+        authUserId &&
+        (parsed.vista === 'landing' || parsed.vista === 'login')
+      ) {
         parsed = rutaInicialAutenticada(authRole);
         window.history.replaceState(
           null,
@@ -826,7 +831,7 @@ export const CaminoProvider: React.FC<CaminoProviderProps> = ({
 
   const navegar = useCallback((hash: string) => {
     const clean = hash.startsWith('#') ? hash : `#${hash}`;
-    if (authUserId && clean === '#landing') {
+    if (authUserId && (clean === '#landing' || clean === '#login')) {
       const principal = rutaInicialAutenticada(authRole);
       const principalHash = principal.vista === 'docente' ? '#docente' : '#aula';
       if (window.location.hash === principalHash) {

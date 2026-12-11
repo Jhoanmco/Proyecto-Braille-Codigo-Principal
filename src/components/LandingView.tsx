@@ -12,10 +12,13 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useCamino } from '../context/CaminoContext';
+import { useAuth } from '../context/AuthContext';
 import { ETAPAS, MODULOS, pendiente, unidadesDe } from '../data/curriculum';
 
 export const LandingView: React.FC = () => {
   const { perfil, done, contenido, setRol, navegar } = useCamino();
+  const { configured, session } = useAuth();
+  const requiereLogin = configured && !session;
   const siguiente = pendiente(done, contenido);
 
   return (
@@ -37,20 +40,28 @@ export const LandingView: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                setRol('acompanante');
-                navegar('#aula');
+                if (requiereLogin) {
+                  navegar('#login');
+                } else {
+                  setRol('acompanante');
+                  navegar('#aula');
+                }
               }}
               className="min-h-[48px] px-6 bg-[var(--ink)] text-[var(--surface)] rounded-[4px] font-semibold text-[0.96rem] inline-flex items-center gap-2 hover:opacity-90 cursor-pointer"
             >
-              <span>Comenzar como familia</span>
+              <span>{requiereLogin ? 'Ingresar como familia' : 'Comenzar como familia'}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={() => {
-                setRol('docente');
-                navegar('#docente');
+                if (requiereLogin) {
+                  navegar('#login');
+                } else {
+                  setRol('docente');
+                  navegar('#docente');
+                }
               }}
               className="min-h-[48px] px-6 bg-[var(--surface)] text-[var(--ink)] border border-[var(--ink)] rounded-[4px] font-semibold text-[0.96rem] hover:bg-[var(--bg)] cursor-pointer"
             >
@@ -88,7 +99,7 @@ export const LandingView: React.FC = () => {
 
         {/* Lámina de muestra y acceso directo si ya hay sesión */}
         <div className="lg:col-span-5 space-y-5">
-          {perfil && (
+          {!requiereLogin && perfil && (
             <div className="bg-[var(--surface)] border border-[var(--ink)] rounded-[4px] p-6 space-y-3">
               <span className="block text-[0.76rem] font-bold uppercase tracking-[0.06em] text-[var(--ok)]">
                 Sesión activa

@@ -16,9 +16,14 @@ export const TopBar: React.FC = () => {
     setModalPerfilAbierto,
     setModalAjustesAbierto,
   } = useCamino();
-  const { signOut } = useAuth();
+  const { configured, session, signOut } = useAuth();
 
   const esDocente = rol === 'docente';
+  const accesoPublico = configured && !session;
+  const esLoginPublico = accesoPublico && ruta.vista === 'login';
+  const esLanding = accesoPublico
+    ? !esLoginPublico
+    : ruta.vista === 'landing';
   const mostrarSelectorRol = puedeDocente || modo === 'local';
 
   const navLinks: Array<{ hash: string; label: string; active: boolean }> = [
@@ -51,8 +56,6 @@ export const TopBar: React.FC = () => {
         ]
       : []),
   ];
-
-  const esLanding = ruta.vista === 'landing';
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -131,6 +134,17 @@ export const TopBar: React.FC = () => {
               </button>
             ))}
           </nav>
+        ) : esLoginPublico ? (
+          <a
+            href="#landing"
+            onClick={(event) => {
+              event.preventDefault();
+              navegar('#landing');
+            }}
+            className="min-h-[44px] px-2 inline-flex items-center font-semibold text-[0.92rem] text-[var(--muted)] hover:text-[var(--ink)]"
+          >
+            Volver a la portada
+          </a>
         ) : (
           <nav
             aria-label="Principal"
@@ -159,7 +173,7 @@ export const TopBar: React.FC = () => {
 
         {/* Controles */}
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {!esLanding && mostrarSelectorRol && (
+          {!esLanding && !esLoginPublico && mostrarSelectorRol && (
             <div
               role="group"
               aria-label="Ver la app como"
@@ -192,7 +206,7 @@ export const TopBar: React.FC = () => {
             </div>
           )}
 
-          {!esLanding && perfil && rol === 'acompanante' && (
+          {!esLanding && !esLoginPublico && perfil && rol === 'acompanante' && (
             <button
               type="button"
               onClick={() => setModalPerfilAbierto(true)}
@@ -203,7 +217,7 @@ export const TopBar: React.FC = () => {
             </button>
           )}
 
-          {!esLanding && (
+          {!esLanding && !esLoginPublico && (
             <span
               title={
                 modo === 'nube'
@@ -227,7 +241,7 @@ export const TopBar: React.FC = () => {
             </span>
           )}
 
-          {modo === 'nube' && (
+          {!esLoginPublico && modo === 'nube' && (
             <button
               type="button"
               onClick={() => void signOut()}
@@ -237,23 +251,25 @@ export const TopBar: React.FC = () => {
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => setModalAjustesAbierto(true)}
-            aria-label="Ajustes de lectura y voz"
-            className="min-h-[44px] px-3.5 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] text-[0.88rem] font-semibold text-[var(--ink)] hover:border-[var(--ink)] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
-          >
-            <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
-            <span>Ajustes</span>
-          </button>
+          {!esLoginPublico && (
+            <button
+              type="button"
+              onClick={() => setModalAjustesAbierto(true)}
+              aria-label="Ajustes de lectura y voz"
+              className="min-h-[44px] px-3.5 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] text-[0.88rem] font-semibold text-[var(--ink)] hover:border-[var(--ink)] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+            >
+              <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+              <span>Ajustes</span>
+            </button>
+          )}
 
           {esLanding && (
             <button
               type="button"
-              onClick={() => navegar('#aula')}
+              onClick={() => navegar(accesoPublico ? '#login' : '#aula')}
               className="min-h-[44px] px-4 rounded-[4px] bg-[var(--ink)] text-[var(--surface)] text-[0.88rem] font-semibold hover:opacity-90 whitespace-nowrap cursor-pointer"
             >
-              Entrar al aula
+              {accesoPublico ? 'Iniciar sesión' : 'Entrar al aula'}
             </button>
           )}
         </div>
