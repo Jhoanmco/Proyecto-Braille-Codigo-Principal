@@ -32,6 +32,7 @@ import {
 } from '../utils/printTemplates';
 import { InteractivePlate } from './InteractivePlate';
 import { UnidadEditarModal } from './Modals';
+import { ENABLE_INTERACTIVE_SHEET } from '../config/features';
 
 interface UnidadViewProps {
   unitId: string;
@@ -75,6 +76,11 @@ export const UnidadView: React.FC<UnidadViewProps> = ({ unitId }) => {
       navegar('#aula');
       return;
     }
+    if (u.oculta && !esDocente) {
+      navegar('#aula');
+      mostrarToast('Esta unidad está oculta por el docente.');
+      return;
+    }
     if (!abierta(u, rol, done, contenido)) {
       const ant = anteriorDe(u, contenido);
       mostrarToast(
@@ -90,7 +96,12 @@ export const UnidadView: React.FC<UnidadViewProps> = ({ unitId }) => {
     }
   }, [u, rol, done, contenido, esDocente, perfil, navegar, mostrarToast]);
 
-  if (!u || !abierta(u, rol, done, contenido) || (!esDocente && !perfil)) {
+  if (
+    !u ||
+    (u.oculta && !esDocente) ||
+    !abierta(u, rol, done, contenido) ||
+    (!esDocente && !perfil)
+  ) {
     return null;
   }
 
@@ -100,7 +111,9 @@ export const UnidadView: React.FC<UnidadViewProps> = ({ unitId }) => {
   const numMod = numEnModulo(u, contenido);
   const tabs: Array<{ id: 'guia' | 'lamina' | 'docente'; label: string }> = [
     { id: 'guia', label: 'Guía para el acompañante' },
-    { id: 'lamina', label: 'Lámina interactiva' },
+    ...(ENABLE_INTERACTIVE_SHEET
+      ? [{ id: 'lamina' as const, label: 'Lámina interactiva' }]
+      : []),
     ...(esDocente ? [{ id: 'docente' as const, label: 'Para el docente' }] : []),
   ];
 
@@ -293,7 +306,13 @@ export const UnidadView: React.FC<UnidadViewProps> = ({ unitId }) => {
                 className="min-h-[44px] px-3.5 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] text-[0.88rem] font-semibold hover:border-[var(--ink)] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
-                <span>Descargar cartilla</span>
+                <span>
+                  {rol === 'estudiante'
+                    ? 'Descargar guía del estudiante'
+                    : rol === 'acompanante'
+                      ? 'Descargar guía del acompañante'
+                      : 'Descargar guía'}
+                </span>
               </button>
 
               {esDocente && (
@@ -516,7 +535,7 @@ export const UnidadView: React.FC<UnidadViewProps> = ({ unitId }) => {
               </div>
             )}
 
-            {activeTab === 'lamina' && (
+            {ENABLE_INTERACTIVE_SHEET && activeTab === 'lamina' && (
               <div className="space-y-4">
                 <p className="text-[var(--muted)] max-w-[68ch]">
                   Practique aquí antes de hacerlo con el niño: cada punto suena
@@ -588,7 +607,37 @@ export const UnidadView: React.FC<UnidadViewProps> = ({ unitId }) => {
                     }
                     className="min-h-[44px] px-4 rounded-[4px] border border-[var(--ink)] bg-[var(--surface)] text-[0.92rem] font-semibold cursor-pointer"
                   >
-                    Descargar cartilla con sección docente
+                    Descargar Guía Docente
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      descargarCartilla(
+                        u,
+                        ajustes.escala,
+                        contenido,
+                        false,
+                        mostrarToast
+                      )
+                    }
+                    className="min-h-[44px] px-4 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] text-[0.92rem] font-semibold cursor-pointer"
+                  >
+                    Descargar Guía Acompañante
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      descargarCartilla(
+                        u,
+                        ajustes.escala,
+                        contenido,
+                        false,
+                        mostrarToast
+                      )
+                    }
+                    className="min-h-[44px] px-4 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] text-[0.92rem] font-semibold cursor-pointer"
+                  >
+                    Descargar Guía Estudiante
                   </button>
                   <a
                     href="#docente"
@@ -615,8 +664,8 @@ export const UnidadView: React.FC<UnidadViewProps> = ({ unitId }) => {
             )}
           </div>
 
-          {/* Bloque de cierre para acompañantes */}
-          {!esDocente && perfil && (
+          {/* Bloque de cierre exclusivo para acompañantes */}
+          {rol === 'acompanante' && perfil && (
             <div className="border-2 border-[var(--ink)] bg-[var(--surface)] rounded-[4px] p-6 space-y-4">
               {unitDone ? (
                 <>

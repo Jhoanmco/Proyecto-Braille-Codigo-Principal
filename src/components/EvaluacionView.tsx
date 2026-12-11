@@ -203,7 +203,7 @@ export const EvaluacionView: React.FC<EvaluacionViewProps> = ({ alumnoId }) => {
         {/* Selector de perfil disponible en este dispositivo o en la nube */}
         {estudiantesDisponibles.length > 1 && (
           <label className="flex flex-col gap-1 text-[0.86rem] font-semibold min-w-[240px]">
-            <span>Estudiante activo</span>
+            <span>Seleccionar estudiante</span>
             <select
               value={alumnoActivo.id}
               onChange={(e) => {
@@ -224,43 +224,7 @@ export const EvaluacionView: React.FC<EvaluacionViewProps> = ({ alumnoId }) => {
       </header>
 
       {/* Métricas psicomotoras calibradas y validación de pase */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-[var(--surface)] border border-[var(--line)] rounded-[4px] p-5 space-y-1">
-          <span className="block text-[0.74rem] font-bold uppercase tracking-[0.06em] text-[var(--muted)]">
-            Presión de yema calibrada
-          </span>
-          <strong className="font-editorial text-[1.9rem] text-[var(--ink)] tabular-nums">
-            42 g
-          </strong>
-          <p className="text-[0.84rem] text-[var(--muted)]">
-            Rango óptimo sin aplastamiento de microcápsula
-          </p>
-        </div>
-
-        <div className="bg-[var(--surface)] border border-[var(--line)] rounded-[4px] p-5 space-y-1">
-          <span className="block text-[0.74rem] font-bold uppercase tracking-[0.06em] text-[var(--muted)]">
-            Técnica bimanual
-          </span>
-          <strong className="font-editorial text-[1.45rem] text-[var(--ink)]">
-            Anclaje / Rastreo
-          </strong>
-          <p className="text-[0.84rem] text-[var(--muted)]">
-            Mano guía fija en esquina de origen
-          </p>
-        </div>
-
-        <div className="bg-[var(--surface)] border border-[var(--line)] rounded-[4px] p-5 space-y-1">
-          <span className="block text-[0.74rem] font-bold uppercase tracking-[0.06em] text-[var(--muted)]">
-            Umbral de saturación palmar
-          </span>
-          <strong className="font-editorial text-[1.9rem] text-[var(--ink)] tabular-nums">
-            12–15 min
-          </strong>
-          <p className="text-[0.84rem] text-[var(--muted)]">
-            Pausa recomendada entre sesiones secuenciales
-          </p>
-        </div>
-
+      <section className="grid grid-cols-1 gap-5">
         <div className="bg-[var(--surface)] border border-[var(--line)] rounded-[4px] p-5 space-y-2">
           <span className="block text-[0.74rem] font-bold uppercase tracking-[0.06em] text-[var(--muted)]">
             Validación Módulo 1

@@ -33,6 +33,7 @@ export const DocenteView: React.FC = () => {
     alumnos,
     activoId,
     contenido,
+    contenidoSincronizado,
     ajustes,
     crearAlumno,
     seleccionarAlumno,
@@ -404,7 +405,9 @@ export const DocenteView: React.FC = () => {
           <p className="text-[0.94rem] text-[var(--muted)]">
             {modo === 'local'
               ? 'Cree, edite, oculte o elimine unidades. Los cambios se guardan en este dispositivo.'
-              : 'Los cambios al currículo todavía se guardan solo en este navegador; no se sincronizan con las familias.'}
+              : contenidoSincronizado
+                ? 'El currículo se sincroniza con Supabase y está disponible para estudiantes y acompañantes vinculados. Si se pierde la conexión, los cambios quedan en caché local y se reintentan al reconectar.'
+                : 'No se pudo conectar con Supabase. Se usa la copia local y los cambios pendientes se reintentarán al recuperar conexión.'}
           </p>
         </div>
 

@@ -32,11 +32,15 @@ export const TopBar: React.FC = () => {
       label: 'Evaluación',
       active: ruta.vista === 'evaluacion',
     },
-    {
-      hash: '#taller',
-      label: 'Taller',
-      active: ruta.vista === 'taller',
-    },
+    ...(rol !== 'estudiante' && rol !== 'acompanante'
+      ? [
+          {
+            hash: '#taller',
+            label: 'Taller',
+            active: ruta.vista === 'taller',
+          },
+        ]
+      : []),
     ...(esDocente
       ? [
           {
@@ -62,10 +66,10 @@ export const TopBar: React.FC = () => {
       <div className="max-w-[1280px] mx-auto px-4 md:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
         {/* Marca con emblema Braille lineal de 6 puntos */}
         <a
-          href="#landing"
+          href={modo === 'nube' ? (rol === 'docente' ? '#docente' : '#aula') : '#landing'}
           onClick={(e) => {
             e.preventDefault();
-            navegar('#landing');
+            navegar(modo === 'nube' ? (rol === 'docente' ? '#docente' : '#aula') : '#landing');
           }}
           className="flex items-center gap-3 no-underline shrink-0 min-h-[44px]"
         >

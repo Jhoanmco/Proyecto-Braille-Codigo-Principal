@@ -5,6 +5,7 @@ import { ETAPAS, secuencia, unidadesDe } from '../data/curriculum';
 import { StudentRecord, UnitDef } from '../types/camino';
 import { vozDisponible } from '../utils/audio';
 import { fecha } from '../utils/printTemplates';
+import { ENABLE_INTERACTIVE_SHEET } from '../config/features';
 
 /* =========================================================
    CONTENEDOR BASE DE DIÁLOGO ACCESIBLE
@@ -632,7 +633,7 @@ export const UnidadEditarModal: React.FC<{
             />
           </label>
 
-          {esCustom && (
+          {esCustom && ENABLE_INTERACTIVE_SHEET && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="flex flex-col gap-1 font-semibold text-[0.9rem]">
                 <span>Lámina interactiva</span>

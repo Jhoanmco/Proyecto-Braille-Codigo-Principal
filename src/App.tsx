@@ -13,13 +13,15 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 
 const AppShell: React.FC = () => {
   const { ruta, rol, navegar, toastMsg, vivoText } = useCamino();
+  const { session, profile } = useAuth();
+  const autenticado = !!session && !!profile;
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
       <TopBar />
 
       <main className="flex-1">
-        {ruta.vista === 'landing' && <LandingView />}
+        {ruta.vista === 'landing' && !autenticado && <LandingView />}
         {ruta.vista === 'aula' && <AulaView />}
         {ruta.vista === 'unidad' && <UnidadView unitId={ruta.unitId} />}
         {ruta.vista === 'docente' && <DocenteView />}
@@ -41,10 +43,10 @@ const AppShell: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-5">
             <a
-              href="#landing"
+              href={autenticado ? (rol === 'docente' ? '#docente' : '#aula') : '#landing'}
               onClick={(e) => {
                 e.preventDefault();
-                navegar('#landing');
+                navegar(autenticado ? (rol === 'docente' ? '#docente' : '#aula') : '#landing');
               }}
               className="min-h-[44px] inline-flex items-center hover:text-[var(--ink)] no-underline"
             >
@@ -70,16 +72,18 @@ const AppShell: React.FC = () => {
             >
               Evaluación
             </a>
-            <a
-              href="#taller"
-              onClick={(e) => {
-                e.preventDefault();
-                navegar('#taller');
-              }}
-              className="min-h-[44px] inline-flex items-center hover:text-[var(--ink)] no-underline"
-            >
-              Taller A4
-            </a>
+            {rol !== 'estudiante' && rol !== 'acompanante' && (
+              <a
+                href="#taller"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navegar('#taller');
+                }}
+                className="min-h-[44px] inline-flex items-center hover:text-[var(--ink)] no-underline"
+              >
+                Taller A4
+              </a>
+            )}
             {rol === 'docente' && (
               <a
                 href="#docente"

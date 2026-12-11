@@ -18,6 +18,7 @@ import {
 } from '../types/camino';
 import { callar } from '../utils/audio';
 import { supabase } from '../lib/supabase';
+import { ENABLE_INTERACTIVE_SHEET } from '../config/features';
 
 /* =========================================================
    LOCALSTORAGE WRAPPER
@@ -42,6 +43,17 @@ export const LS = {
 
 const KEY_ALUMNOS = 'ct-alumnos';
 const KEY_ACTIVO = 'ct-activo';
+const KEY_CONTENIDO = 'ct-contenido';
+
+type PendingCurriculumChanges = Record<string, Partial<UnitDef> | null>;
+
+function contenidoCacheKey(userId?: string): string {
+  return userId ? `${KEY_CONTENIDO}:${userId}` : KEY_CONTENIDO;
+}
+
+function contenidoPendingKey(userId: string): string {
+  return `${KEY_CONTENIDO}-pendiente:${userId}`;
+}
 
 interface ProgresoGuardado {
   perfil?: PerfilAcompanamiento | null;
@@ -140,6 +152,10 @@ declare global {
   }
 }
 
+function rutaInicialAutenticada(role: RolUsuario): RutaApp {
+  return role === 'docente' ? { vista: 'docente' } : { vista: 'aula' };
+}
+
 export function parseHash(hash: string): RutaApp {
   const h = (hash || '').replace(/^#/, '');
   if (!h || h === 'landing') return { vista: 'landing' };
@@ -150,6 +166,7 @@ export function parseHash(hash: string): RutaApp {
   if (h.startsWith('evaluacion/')) {
     return { vista: 'evaluacion', alumnoId: decodeURIComponent(h.slice('evaluacion/'.length)) };
   }
+
   if (h.startsWith('u-')) return { vista: 'unidad', unitId: h.slice(2) };
   return { vista: 'aula' };
 }
@@ -173,6 +190,7 @@ interface CaminoContextValue {
   notaDocente: string;
   setNotaLocal: (nota: string) => void;
   contenido: Record<string, Partial<UnitDef>>;
+  contenidoSincronizado: boolean;
   alumnos: StudentRecord[];
   activoId: string | null;
   refrescarDatos: () => void;
@@ -228,7 +246,24 @@ export const CaminoProvider: React.FC<CaminoProviderProps> = ({
   const sesionInicial =
     rosterInicial.alumnos.find((a) => a.id === rosterInicial.activoId) || null;
 
-  const [ruta, setRuta] = useState<RutaApp>(() => parseHash(window.location.hash));
+  const [ruta, setRuta] = useState<RutaApp>(() => {
+    if (authUserId) {
+      const parsed = parseHash(window.location.hash);
+      if (
+        !window.location.hash ||
+        parsed.vista === 'landing'
+      ) {
+        const principal = rutaInicialAutenticada(authRole);
+        window.history.replaceState(
+          null,
+          '',
+          principal.vista === 'docente' ? '#docente' : '#aula'
+        );
+        return principal;
+      }
+    }
+    return parseHash(window.location.hash);
+  });
   const [modo, setModo] = useState<ModoPersistencia>(
     autenticado ? 'nube' : 'local'
   );
@@ -260,8 +295,14 @@ export const CaminoProvider: React.FC<CaminoProviderProps> = ({
   );
 
   const [contenido, setContenido] = useState<Record<string, Partial<UnitDef>>>(
-    () => LS.get<Record<string, Partial<UnitDef>>>('ct-contenido', {})
+    () =>
+      LS.get<Record<string, Partial<UnitDef>>>(
+        contenidoCacheKey(authUserId),
+        {}
+      )
   );
+  const [contenidoSincronizado, setContenidoSincronizado] =
+    useState<boolean>(!autenticado);
   const [alumnos, setAlumnos] = useState<StudentRecord[]>(rosterInicial.alumnos);
   const [activoId, setActivoId] = useState<string | null>(rosterInicial.activoId);
   const [refreshVersion, setRefreshVersion] = useState(0);
@@ -322,6 +363,97 @@ export const CaminoProvider: React.FC<CaminoProviderProps> = ({
   const refrescarDatos = useCallback(() => {
     setRefreshVersion((version) => version + 1);
   }, []);
+
+  useEffect(() => {
+    if (!authUserId) return;
+    const client = supabase;
+    const cacheKey = contenidoCacheKey(authUserId);
+    const pendingKey = contenidoPendingKey(authUserId);
+    let active = true;
+
+    if (!client) {
+      setContenido(LS.get<Record<string, Partial<UnitDef>>>(cacheKey, {}));
+      setContenidoSincronizado(false);
+      mostrarToast(
+        'Supabase no está disponible. Se está usando la copia local del currículo.'
+      );
+      return;
+    }
+
+    const cargarCurriculo = async () => {
+      try {
+        const pending = LS.get<PendingCurriculumChanges>(pendingKey, {});
+        for (const [unitId, unitData] of Object.entries(pending)) {
+          if (unitData === null) {
+            const { error } = await client
+              .from('curriculum_units')
+              .delete()
+              .eq('teacher_id', authUserId)
+              .eq('unit_id', unitId);
+            if (error) throw error;
+          } else {
+            const { error } = await client.from('curriculum_units').upsert(
+              {
+                teacher_id: authUserId,
+                unit_id: unitId,
+                unit_data: unitData,
+              },
+              { onConflict: 'teacher_id,unit_id' }
+            );
+            if (error) throw error;
+          }
+
+          delete pending[unitId];
+          LS.set(pendingKey, pending);
+        }
+
+        const { data, error } = await client.rpc('get_curriculum_units');
+        if (error) throw error;
+        if (!active) return;
+
+        const remoteContent = Object.fromEntries(
+          (data || []).map(
+            (row: { unit_id: string; unit_data: unknown }) => [
+            row.unit_id,
+            row.unit_data as Partial<UnitDef>,
+            ]
+          )
+        );
+        setContenido(remoteContent);
+        LS.set(cacheKey, remoteContent);
+        setContenidoSincronizado(Object.keys(pending).length === 0);
+      } catch (error) {
+        console.error('Could not synchronize curriculum units:', error);
+        if (!active) return;
+        setContenido(LS.get<Record<string, Partial<UnitDef>>>(cacheKey, {}));
+        setContenidoSincronizado(false);
+        mostrarToast(
+          'No se pudo sincronizar el currículo. Se está usando la copia local; los cambios pendientes se reintentarán al recuperar conexión.'
+        );
+      }
+    };
+
+    const onOnline = () => void cargarCurriculo();
+    const onFocus = () => void cargarCurriculo();
+    void cargarCurriculo();
+    window.addEventListener('online', onOnline);
+    window.addEventListener('focus', onFocus);
+    const channel = client
+      .channel(`curriculum-units:${authUserId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'curriculum_units' },
+        () => void cargarCurriculo()
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('focus', onFocus);
+      void client.removeChannel(channel);
+    };
+  }, [authUserId, mostrarToast]);
 
   useEffect(() => {
     if (!authUserId) return;
@@ -660,8 +792,29 @@ export const CaminoProvider: React.FC<CaminoProviderProps> = ({
   useEffect(() => {
     const onHashChange = () => {
       callar();
-      const parsed = parseHash(window.location.hash);
+      let parsed = parseHash(window.location.hash);
+      if (authUserId && parsed.vista === 'landing') {
+        parsed = rutaInicialAutenticada(authRole);
+        window.history.replaceState(
+          null,
+          '',
+          parsed.vista === 'docente' ? '#docente' : '#aula'
+        );
+      }
+      if (
+        parsed.vista === 'unidad' &&
+        (parsed.unitId as string | undefined) &&
+        window.location.hash.startsWith('#u-')
+      ) {
+        setTabUnidad('guia');
+      }
       if (parsed.vista === 'unidad') {
+        setTabUnidad('guia');
+      }
+      if (
+        parsed.vista === 'unidad' &&
+        !ENABLE_INTERACTIVE_SHEET
+      ) {
         setTabUnidad('guia');
       }
       setRuta(parsed);
@@ -669,17 +822,28 @@ export const CaminoProvider: React.FC<CaminoProviderProps> = ({
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [authRole, authUserId]);
 
   const navegar = useCallback((hash: string) => {
     const clean = hash.startsWith('#') ? hash : `#${hash}`;
+    if (authUserId && clean === '#landing') {
+      const principal = rutaInicialAutenticada(authRole);
+      const principalHash = principal.vista === 'docente' ? '#docente' : '#aula';
+      if (window.location.hash === principalHash) {
+        setRuta(principal);
+      } else {
+        window.location.hash = principalHash;
+      }
+      window.scrollTo(0, 0);
+      return;
+    }
     if (window.location.hash === clean) {
       setRuta(parseHash(clean));
       window.scrollTo(0, 0);
     } else {
       window.location.hash = clean;
     }
-  }, []);
+  }, [authRole, authUserId]);
 
   const setRol = useCallback(
     (nextRol: RolUsuario) => {
@@ -883,19 +1047,80 @@ export const CaminoProvider: React.FC<CaminoProviderProps> = ({
 
   const guardarContenido = useCallback(
     (id: string, obj: Partial<UnitDef> | null) => {
+      if (authUserId && authRole !== 'docente') {
+        mostrarToast('Solo el docente puede modificar el currículo del aula.');
+        return;
+      }
+
+      const cacheKey = contenidoCacheKey(authUserId);
       setContenido((prev) => {
         const next = { ...prev };
         if (obj === null) delete next[id];
         else next[id] = obj;
-        LS.set('ct-contenido', next);
+        LS.set(cacheKey, next);
         return next;
       });
-      if (modo === 'nube' && dbRef.current) {
-        const ref = dbRef.current.doc(`contenido/${id}`);
-        enCola(ref.path, () => (obj === null ? ref.delete() : ref.set(obj)));
+
+      if (modo !== 'nube' || !authUserId) return;
+      const client = supabase;
+      if (!client) {
+        const pending = LS.get<PendingCurriculumChanges>(
+          contenidoPendingKey(authUserId),
+          {}
+        );
+        pending[id] = obj;
+        LS.set(contenidoPendingKey(authUserId), pending);
+        setContenidoSincronizado(false);
+        mostrarToast(
+          'Supabase no está disponible. El cambio quedó local y se reintentará al reconectar.'
+        );
+        return;
       }
+
+      void (async () => {
+        try {
+          if (obj === null) {
+            const { error } = await client
+              .from('curriculum_units')
+              .delete()
+              .eq('teacher_id', authUserId)
+              .eq('unit_id', id);
+            if (error) throw error;
+          } else {
+            const { error } = await client.from('curriculum_units').upsert(
+              {
+                teacher_id: authUserId,
+                unit_id: id,
+                unit_data: obj,
+              },
+              { onConflict: 'teacher_id,unit_id' }
+            );
+            if (error) throw error;
+          }
+
+          const pending = LS.get<PendingCurriculumChanges>(
+            contenidoPendingKey(authUserId),
+            {}
+          );
+          delete pending[id];
+          LS.set(contenidoPendingKey(authUserId), pending);
+          setContenidoSincronizado(Object.keys(pending).length === 0);
+        } catch (error) {
+          console.error('Could not save curriculum unit:', error);
+          const pending = LS.get<PendingCurriculumChanges>(
+            contenidoPendingKey(authUserId),
+            {}
+          );
+          pending[id] = obj;
+          LS.set(contenidoPendingKey(authUserId), pending);
+          setContenidoSincronizado(false);
+          mostrarToast(
+            'No se pudo guardar el cambio en Supabase. Se guardó localmente y se reintentará al recuperar conexión.'
+          );
+        }
+      })();
     },
-    [enCola, modo]
+    [authRole, authUserId, modo, mostrarToast]
   );
 
   const guardarNotaAlumnoCloud = useCallback(
@@ -1001,6 +1226,7 @@ export const CaminoProvider: React.FC<CaminoProviderProps> = ({
         notaDocente,
         setNotaLocal,
         contenido,
+        contenidoSincronizado,
         alumnos,
         activoId,
         refrescarDatos,
